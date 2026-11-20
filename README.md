@@ -1,0 +1,52 @@
+# NZ University Tools
+
+Shared tooling for every NZ University course (Embedded C, Motor Control, and whatever comes next).
+Each course includes this repo as a git submodule at `tools/nzu`, so a fix or new tool here reaches
+every course.
+
+| Tool | What it does |
+|---|---|
+| [anki/](anki/) | Syncs a course's `flashcards/*.toml` into Anki under the course's own root deck, keeping review progress. Or builds an `.apkg` |
+| [new_course.py](new_course.py) | Sets up a new course: vault layout, map, templates, flashcards folder, `course.toml`, and this submodule |
+| [templates/](templates/) | The concept-note template every course uses |
+| [course.py](course.py) | Finds the course a tool runs in and reads its `course.toml` (used by the other tools) |
+
+## A course's `course.toml`
+
+At the root of each course repo:
+
+```toml
+name = "NZ Motor Control"         # also the Anki root deck unless deck_root is set
+# deck_root = "NZ Motor Control"
+# flashcards = "flashcards"
+# legacy_tags = ["week1"]         # old tags the Anki sync may strip
+```
+
+## Using it in a course
+
+```sh
+git submodule add https://github.com/NielsonZoltan/NZ-University-Tools.git tools/nzu   # once per course
+git submodule update --init            # after cloning a course
+git submodule update --remote tools/nzu   # pull the latest tools, then commit the bump
+```
+
+## Starting a new course
+
+```sh
+python new_course.py ../NZ-University-Antennas-Course "NZ Antennas"
+cd ../NZ-University-Antennas-Course
+gh repo create NielsonZoltan/NZ-University-Antennas-Course --private --source . --push
+```
+
+## Adding to it
+
+When a course (or any project) grows a helper that another course could use, move it here
+instead of copying it. Then:
+
+- Keep tools course-agnostic: read paths and names from `course.toml`, never hard-code a course.
+- Give each tool a folder with a README, and add a row to the table above.
+- Write lessons, gotchas and decisions in [LEARNINGS.md](LEARNINGS.md).
+- After merging, bump the submodule in each course (`git submodule update --remote tools/nzu`).
+
+Course-specific generators stay in their course. For example, the Embedded C course's
+`tools/vault/` builds STM32 register notes.

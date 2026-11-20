@@ -1,0 +1,114 @@
+# Anki deck tools
+
+Turns a course's `flashcards/*.toml` files (including subfolders) into Anki cards. Each file
+becomes a sub-deck under the course's root deck (its `course.toml` `deck_root`, which defaults to
+its `name`), e.g. **NZ Embedded C** or **NZ Motor Control**. Files are read in path order, and new
+cards are taught in that same order, so folders and files are numbered by learning dependency.
+
+The tools find the course from its `course.toml`, searching up from the current folder. Run them
+from anywhere inside the course repo. Each course has its own root deck, and a sync only ever
+touches cards under that root, so courses never interfere.
+
+There are two ways to get the cards into Anki:
+
+| | `sync_anki.py` (recommended) | `build_deck.py --import` |
+|---|---|---|
+| How | Writes straight into your Anki collection | Builds an `.apkg` file and opens it in Anki |
+| Keeps review progress | Yes | Yes, for cards that stay in the same deck |
+| Moves cards when you move them between files | Yes | No: they stay in their old deck |
+| Teaches newly added early cards first | Yes: renumbers your unstudied cards into learning order | No: new cards go to the end |
+| Needs | Anki closed, plus the `anki` Python package | Just `genanki` |
+
+Use `build_deck.py` to hand someone a one-off `.apkg`. Use `sync_anki.py` for your own collection.
+
+## Setup (once)
+
+1. Install [Anki](https://apps.ankiweb.net/).
+2. `pip install -r tools/nzu/anki/requirements.txt`
+3. For syncing, also install the `anki` package **matching your Anki app version** (Help → About):
+   `pip install anki==26.9.4`
+
+## Everyday use
+
+```sh
+# close Anki first
+python tools/nzu/anki/sync_anki.py --dry-run   # preview: what would change
+python tools/nzu/anki/sync_anki.py             # do it
+```
+
+The sync:
+
+- backs up your collection first, to `nzu-backups/` in your Anki profile folder (outside every repo)
+- adds new cards, and updates text, tags and the reverse setting of existing ones (history kept)
+- moves cards into the deck their file says
+- renumbers only your **unstudied** cards into learning order. Studied cards keep their schedule
+- removes decks that a reorganisation left empty
+- lists this course's notes that you deleted from the source but that are still in Anki.
+  `--delete-removed` deletes them. Notes under other courses' root decks are never listed or touched
+
+If you have more than one Anki profile, add `--profile "Name"`. If you use AnkiWeb, Anki may ask
+once for a one-way sync after note types change. Choose **upload** (send this computer's collection).
+
+To restore from a backup: close Anki and copy the backup file from `nzu-backups\` over
+`collection.anki2` in your Anki profile folder (`%APPDATA%\Anki2\<profile>\` on Windows).
+
+## Card IDs (`guid`)
+
+The first time a card is built or synced, a line like this is written into its `.toml` file:
+
+```toml
+guid = "Pl9uc]!^!@"  # permanent Anki ID: don't edit or copy
+```
+
+That ID is how Anki recognises the card, so with it you can **reword the card, move it to another
+file, or reorder it**, and its progress stays. Rules:
+
+- Write new cards **without** a `guid` line. One is added for you.
+- Never edit a `guid`, and don't copy one when you copy a card. The build stops if two cards share one.
+- Commit the stamped files, so everyone shares the same IDs.
+
+## Card file format
+
+```toml
+deck = "2 C Language::2.2 Operators"  # sub-deck path, :: nests (defaults to the file name)
+description = "optional"
+tags = ["c", "mod01"]           # tags added to every card in this file
+reverse = false               # true also creates a back -> front card for every card
+priority = 2                  # default priority tag: 1 know cold, 2 understand, 3 reference
+
+[[card]]
+front = "Set bit n of `reg`"
+back  = "`reg |= (1U << n);`"
+extra = "Optional note, shown under the answer"
+tags  = ["bitwise"]           # optional, added to the file tags
+reverse = true                # optional, overrides the file setting
+priority = 1                  # optional, overrides the file setting (becomes tag p1)
+
+[[card]]
+front = "Code block example"
+back = '''
+```
+reg = (reg & ~(0x3U << p)) | ((v & 0x3U) << p);
+```
+'''
+```
+
+Formatting you can use in front, back and extra:
+
+| Syntax | Result |
+|--------|--------|
+| `` `code` `` | inline code |
+| ```` ``` ```` fences | code block |
+| `**bold**` | **bold** |
+| `![alt](images/x.png)` | an image, path relative to the .toml file |
+| line breaks | kept as line breaks |
+
+Raw HTML is escaped, so `<`, `>` and `&` in C code show up as typed.
+
+## Building an .apkg
+
+```sh
+python tools/nzu/anki/build_deck.py            # writes <course>/anki-out/<deck>.apkg (gitignored)
+python tools/nzu/anki/build_deck.py --import   # build, then open it in Anki to import
+python tools/nzu/anki/build_deck.py path/to/cards -n "My Deck"
+```
