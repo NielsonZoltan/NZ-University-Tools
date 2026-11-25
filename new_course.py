@@ -35,6 +35,9 @@ An NZ University course. Two halves that link to each other, plus flashcards:
   "My notes" section for your own words. Start at [[{map_note}]].
 - **Labs** (`labs/`): hands-on tasks.
 - **Flashcards** (`flashcards/`): Anki cards for what's worth memorising. See [flashcards/README.md](flashcards/README.md).
+- **Skills checklist** ([SKILLS_CHECKLIST.md](SKILLS_CHECKLIST.md)): levels with a test each, to see where you are.
+- **Interactive pages**: sliders and simulations for ideas that are easier to see than read, listed in
+  [[Interactive Pages]].
 
 ## Reading it
 The whole repo is an **Obsidian vault**: in Obsidian, *Open folder as vault* on this folder.
@@ -59,7 +62,33 @@ The path through the material, in learning order. Greyed links are topics not wr
 ## 1. First topic
 -
 
-See also: [[Sources and Reading]].
+See also: [[Sources and Reading]], [[Interactive Pages]], [SKILLS_CHECKLIST](SKILLS_CHECKLIST.md).
+''',
+        "Interactive Pages.md": '''---
+tags: [index]
+---
+# Interactive Pages
+
+Pages with sliders or simulations, hosted as Claude artifacts. They're private to the owner until shared: use the page's
+**Share** menu to give the team access.
+
+| Page | Shows | Notes it supports |
+|---|---|---|
+''',
+        "SKILLS_CHECKLIST.md": f'''# Skills Checklist: {name}
+
+Use this to find out where you are, and to see what "done" looks like. Tick a box only when you can do it
+**without AI or looking it up**: you can't review work you couldn't have done yourself.
+
+Each level has a **test**. Pass the test and you're at that level.
+
+---
+
+## Level 1: <name the level>
+
+- [ ] <a skill, stated so someone else could check it>
+
+**Test:** <a task with a clear pass / fail>
 ''',
         "Sources and Reading.md": '''---
 tags: [index, sources]
@@ -116,6 +145,8 @@ def main() -> None:
         p.write_text(text, encoding="utf-8")
     (dest / "_templates").mkdir(exist_ok=True)
     shutil.copy2(TOOLS / "templates" / "Concept.md", dest / "_templates" / "Concept.md")
+    # shared Obsidian settings (new notes go to concepts/, templates from _templates/), same as the existing courses
+    shutil.copytree(TOOLS / "templates" / "obsidian", dest / ".obsidian")
     print(f"created {dest}")
 
     if not a.no_git:

@@ -38,6 +38,16 @@ cd ../NZ-University-Antennas-Course
 gh repo create NielsonZoltan/NZ-University-Antennas-Course --private --source . --push
 ```
 
+A new course gets: README, `<Name> - Map` entry note, `Sources and Reading`, `Interactive Pages`, `SKILLS_CHECKLIST.md`
+(levels with a test each), `concepts/`, `labs/`, `flashcards/`, `_templates/Concept.md`, the shared `.obsidian/`
+settings (new notes land in `concepts/`, templates from `_templates/`), `course.toml` and this submodule.
+
+**GitHub template:** [NZ-University-Course-Template](https://github.com/NielsonZoltan/NZ-University-Course-Template)
+is the same scaffold as a "Use this template" repo, for starting a course from the GitHub page. It is **generated**
+by `new_course.py` (`python new_course.py ../NZ-University-Course-Template "NZ Course Template"`): change the scaffold
+here, then regenerate the template; never edit the template repo by hand. After "Use this template": rename the
+course in `course.toml`, `README.md` and the Map note, then `git submodule update --init`.
+
 ## Adding to it
 
 When a course (or any project) grows a helper that another course could use, move it here
