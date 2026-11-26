@@ -8,6 +8,7 @@ every course.
 |---|---|
 | [anki/](anki/) | Syncs a course's `flashcards/*.toml` into Anki under the course's own root deck, keeping review progress. Or builds an `.apkg` |
 | [new_course.py](new_course.py) | Sets up a new course: vault layout, map, templates, flashcards folder, `course.toml`, and this submodule |
+| [vault_check.py](vault_check.py) | Finds gaps in a course: missing notes (grey links, most-wanted first), notes the Map can't reach, concept notes missing template sections or still `stub`. Run from a course: `python tools/nzu/vault_check.py` |
 | [templates/](templates/) | The concept-note template every course uses |
 | [course.py](course.py) | Finds the course a tool runs in and reads its `course.toml` (used by the other tools) |
 
