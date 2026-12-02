@@ -36,7 +36,7 @@ git submodule update --remote tools/nzu   # pull the latest tools, then commit t
 ```sh
 python new_course.py ../NZ-University-Antennas-Course "NZ Antennas"
 cd ../NZ-University-Antennas-Course
-gh repo create NielsonZoltan/NZ-University-Antennas-Course --private --source . --push
+gh repo create NielsonZoltan/NZ-University-Antennas-Course --public --source . --push
 ```
 
 A new course gets: README, `<Name> - Map` entry note, `Sources and Reading`, `Interactive Pages`, `SKILLS_CHECKLIST.md`

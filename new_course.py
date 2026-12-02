@@ -153,7 +153,7 @@ def main() -> None:
         subprocess.run(["git", "init", "-q", "-b", "main"], cwd=dest, check=True)
         subprocess.run(["git", "submodule", "add", TOOLS_URL, "tools/nzu"], cwd=dest, check=True)
         print("git repo initialised with the tools submodule at tools/nzu")
-    print("next: create the GitHub repo (gh repo create NielsonZoltan/<name> --private --source . --push)")
+    print("next: create the GitHub repo (gh repo create NielsonZoltan/<name> --public --source . --push)")
 
 
 if __name__ == "__main__":
