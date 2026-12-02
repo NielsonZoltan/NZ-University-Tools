@@ -61,3 +61,7 @@ instead of copying it. Then:
 
 Course-specific generators stay in their course. For example, the Embedded C course's
 `tools/vault/` builds STM32 register notes.
+
+## License
+
+[MIT](LICENSE), including the documentation in this repository.
