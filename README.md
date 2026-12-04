@@ -1,6 +1,12 @@
 # NZ University Tools
 
-Shared tooling for every NZ University course (Embedded C, Motor Control, and whatever comes next).
+> Part of **[NZ University](https://github.com/NielsonZoltan)**, open courses in firmware and hardware engineering from
+> Nielson Zoltan: [Embedded C](https://github.com/NielsonZoltan/NZ-University-Embedded-C-Course) ·
+> [Motor Control](https://github.com/NielsonZoltan/NZ-University-Motor-Control-Course) ·
+> [Hardware](https://github.com/NielsonZoltan/NZ-University-Hardware-Course).
+> Questions and ideas go in [Discussions](../../discussions).
+
+Shared tooling for every NZ University course (Embedded C, Motor Control, Hardware, and whatever comes next).
 Each course includes this repo as a git submodule at `tools/nzu`, so a fix or new tool here reaches
 every course.
 
@@ -41,7 +47,8 @@ gh repo create NielsonZoltan/NZ-University-Antennas-Course --public --source . -
 
 A new course gets: README, `<Name> - Map` entry note, `Sources and Reading`, `Interactive Pages`, `SKILLS_CHECKLIST.md`
 (levels with a test each), `concepts/`, `labs/`, `flashcards/`, `_templates/Concept.md`, the shared `.obsidian/`
-settings (new notes land in `concepts/`, templates from `_templates/`), `course.toml` and this submodule.
+settings (new notes land in `concepts/`, templates from `_templates/`), `course.toml`, the licenses (`LICENSE`: MIT for code; `LICENSE-docs`: CC BY 4.0 for notes, from
+`templates/licenses/`) and this submodule.
 
 **GitHub template:** [NZ-University-Course-Template](https://github.com/NielsonZoltan/NZ-University-Course-Template)
 is the same scaffold as a "Use this template" repo, for starting a course from the GitHub page. It is **generated**
