@@ -15,13 +15,43 @@ import argparse
 import shutil
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
 TOOLS_URL = "https://github.com/NielsonZoltan/NZ-University-Tools.git"
 
 
-def files(name: str, map_note: str) -> dict[str, str]:
+MIT = """MIT License
+
+Copyright (c) {year} Nielson Zoltan
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+"""
+
+
+def md_path(note: str) -> str:
+    """A note name as a GitHub markdown link target (spaces encoded)."""
+    return note.replace(" ", "%20")
+
+
+def files(name: str, map_note: str, repo: str) -> dict[str, str]:
     return {
         "course.toml": f'''name = "{name}"
 # deck_root = "{name}"        # Anki root deck (defaults to name)
@@ -29,18 +59,30 @@ def files(name: str, map_note: str) -> dict[str, str]:
 ''',
         "README.md": f'''# {name}
 
+> Part of **[NZ University](https://github.com/NielsonZoltan)**, open courses in firmware and hardware engineering from
+> Nielson Zoltan: [Embedded C](https://github.com/NielsonZoltan/NZ-University-Embedded-C-Course) ·
+> [Motor Control](https://github.com/NielsonZoltan/NZ-University-Motor-Control-Course) ·
+> [Hardware](https://github.com/NielsonZoltan/NZ-University-Hardware-Course).
+> Questions and ideas go in [Discussions](../../discussions).
+
 An NZ University course. Two halves that link to each other, plus flashcards:
 
 - **Concepts** (`concepts/`): one note per idea, linked like a wiki, with "Check yourself" questions and a
-  "My notes" section for your own words. Start at [[{map_note}]].
-- **Labs** (`labs/`): hands-on tasks.
+  "My notes" section for your own words. Start at [{map_note}]({md_path(map_note)}.md).
+- **Labs** ([`labs/`](labs/)): hands-on tasks.
 - **Flashcards** (`flashcards/`): Anki cards for what's worth memorising. See [flashcards/README.md](flashcards/README.md).
 - **Skills checklist** ([SKILLS_CHECKLIST.md](SKILLS_CHECKLIST.md)): levels with a test each, to see where you are.
 - **Interactive pages**: sliders and simulations for ideas that are easier to see than read, listed in
-  [[Interactive Pages]].
+  [Interactive Pages](Interactive%20Pages.md).
 
-## Reading it
-The whole repo is an **Obsidian vault**: in Obsidian, *Open folder as vault* on this folder.
+## Getting started
+1. Clone it with its tools submodule:
+   `git clone --recurse-submodules https://github.com/NielsonZoltan/{repo}.git`
+   (to keep your own notes and progress on GitHub, fork it first and clone your fork).
+2. Open the folder in [Obsidian](https://obsidian.md) (free) with *Open folder as vault*, and start at the
+   {map_note} note. `[[Links]]` jump between notes; a grey link is a note not written yet. It's all plain markdown,
+   so GitHub and any editor can read it too.
+3. Optional: load the flashcards into Anki (see [flashcards/README.md](flashcards/README.md)).
 
 ## Writing notes
 - New concept: copy `_templates/Concept.md` (Obsidian: *Insert template*) into `concepts/`.
@@ -49,8 +91,15 @@ The whole repo is an **Obsidian vault**: in Obsidian, *Open folder as vault* on 
 
 ## Tools
 Shared NZ University tools are a git submodule at `tools/nzu`
-([NZ-University-Tools](https://github.com/NielsonZoltan/NZ-University-Tools)). After cloning:
+([NZ-University-Tools](https://github.com/NielsonZoltan/NZ-University-Tools)). After a plain clone:
 `git submodule update --init`.
+
+## License
+- **Code** (C sources, scripts, and everything under `tools/`) is under the [MIT License](LICENSE).
+- **Notes and course material** (concept notes, labs, flashcards, READMEs and other text) are under
+  [CC BY 4.0](LICENSE-docs). You may share and adapt them, including commercially, if you credit
+  NZ University (Nielson Zoltan) and link back to this repository.
+- `tools/nzu` is a separate repository ([NZ-University-Tools](https://github.com/NielsonZoltan/NZ-University-Tools)) under its own MIT License.
 ''',
         f"{map_note}.md": f'''---
 tags: [map]
@@ -112,6 +161,7 @@ python tools/nzu/anki/sync_anki.py
 Cards go under the **{name}** deck. The file format and priority tags (`p1` know cold, `p2` understand,
 `p3` reference) are in `tools/nzu/anki/README.md`. Number folders and files by learning order.
 ''',
+        "LICENSE": MIT.format(year=date.today().year),
         ".gitignore": '''# Obsidian
 .obsidian/workspace*.json
 .obsidian/cache
@@ -139,12 +189,14 @@ def main() -> None:
         sys.exit(f"{dest} exists and isn't empty")
     map_note = a.map or f"{a.name.removeprefix('NZ ').strip()} - Map"
 
-    for rel, text in files(a.name, map_note).items():
+    for rel, text in files(a.name, map_note, dest.name).items():
         p = dest / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text, encoding="utf-8")
     (dest / "_templates").mkdir(exist_ok=True)
     shutil.copy2(TOOLS / "templates" / "Concept.md", dest / "_templates" / "Concept.md")
+    # notes and course text are CC BY 4.0 (the official legal text); code is MIT (LICENSE, written above)
+    shutil.copy2(TOOLS / "templates" / "licenses" / "LICENSE-docs", dest / "LICENSE-docs")
     # shared Obsidian settings (new notes go to concepts/, templates from _templates/), same as the existing courses
     shutil.copytree(TOOLS / "templates" / "obsidian", dest / ".obsidian")
     print(f"created {dest}")
