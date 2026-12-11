@@ -3,7 +3,7 @@
 ## What this is
 - Shared tooling for the NZ University courses (Embedded C, Motor Control, Hardware): Anki sync, new-course scaffold, vault check, concept-note template. Each course includes it as a submodule at `tools/nzu`. Details: README.md.
 - Owner who approves changes: <!-- TODO -->
-- CUI: <!-- TODO owner: none, or what must not leave the repo --> Public repo (MIT).
+- CUI: none. Public repo (MIT).
 
 ## Where things are
 - `anki/`: `sync_anki.py`, `build_deck.py` (see anki/README.md). `vault_check.py`, `new_course.py`, `course.py` (reads a course's `course.toml`).
