@@ -2,6 +2,16 @@
 
 Lessons from building and using these tools. Add one whenever something surprises you, with the date.
 
+## 2026-12-17: Notes inside a concept note mostly merge cleanly, until they don't
+Tested for the student-model proposal (docs/student-model-options.md): a student's lines under `## My notes` and an
+upstream edit elsewhere in the same note (Check yourself, status, Sources, a new section, a move or rename) merge
+cleanly in git. It conflicts when upstream touches the *My notes* section itself (including adding an embed line
+there), rewrites the lines around it, or deletes the note. So moving students' notes out of concept notes later
+would conflict for everyone who wrote any: decide before people fork.
+
+Also: Obsidian resolves `[[X]]` by file name, so a personal note must not share a concept's file name
+(hence `my-notes/X (my notes).md`).
+
 ## 2026-11-20: Anki sync must stay inside its own root deck
 The Anki tools started in the Embedded C course with that course's deck name hard-coded. When the
 Motor Control course reused them, the sync's "no longer in the source" check looked at every note

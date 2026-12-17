@@ -21,6 +21,18 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parent
 CONFIG = "course.toml"
 
+# Optional personal-notes folder (new_course.py --my-notes; proposal in docs/student-model-options.md).
+# A student's notes on concept "X" live in my-notes/X (my notes).md and are embedded into the concept note,
+# so pulling course updates never touches a file the student wrote. The suffix keeps the file name different
+# from the concept's: Obsidian resolves [[X]] by file name, and two files named X.md would be ambiguous.
+MY_NOTES = "my-notes"
+MY_NOTES_SUFFIX = " (my notes)"
+
+
+def my_notes_link(title: str) -> str:
+    """The wikilink target of a concept's personal note, e.g. 'my-notes/Bitwise AND (my notes)'."""
+    return f"{MY_NOTES}/{title}{MY_NOTES_SUFFIX}"
+
 
 @dataclass
 class Course:

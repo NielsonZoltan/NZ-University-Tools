@@ -50,6 +50,10 @@ A new course gets: README, `<Name> - Map` entry note, `Sources and Reading`, `In
 settings (new notes land in `concepts/`, templates from `_templates/`), `course.toml`, the licenses (`LICENSE`: MIT for code; `LICENSE-docs`: CC BY 4.0 for notes, from
 `templates/licenses/`) and this submodule.
 
+Prototype, off by default: `--my-notes` also adds a `my-notes/` folder for students' own notes (embedded into each
+concept note, so pulling course updates never conflicts) and an AI-teacher skill. Proposal and open questions:
+[docs/student-model-options.md](docs/student-model-options.md).
+
 **GitHub template:** [NZ-University-Course-Template](https://github.com/NielsonZoltan/NZ-University-Course-Template)
 is the same scaffold as a "Use this template" repo, for starting a course from the GitHub page. It is **generated**
 by `new_course.py` (`python new_course.py ../NZ-University-Course-Template "NZ Course Template"`): change the scaffold
