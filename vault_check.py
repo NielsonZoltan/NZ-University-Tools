@@ -7,7 +7,10 @@ WHAT IT DOES
   2. orphans: concept notes that the Map can't reach by following links;
   3. incomplete notes: concept notes missing a template section (The idea / Why it matters / In our designs /
      Check yourself / Sources) or still status: stub;
-  4. counts by status (stub / seed / solid).
+  4. counts by status (stub / seed / solid);
+  5. if the course has a my-notes/ folder (students' own notes, new_course.py --my-notes): personal notes whose
+     concept no longer exists (renamed or removed upstream). Links into my-notes/ never count as missing notes:
+     a student writes those only when they want to.
 
 HOW TO RUN (from inside a course)
   python tools/nzu/vault_check.py [--map "Motor Control - Map"] [--course PATH]
@@ -27,7 +30,9 @@ import sys
 from collections import Counter, deque
 from pathlib import Path
 
-SKIP = {"tools", ".obsidian", "_templates", ".git", ".trash"}
+from course import MY_NOTES, MY_NOTES_SUFFIX
+
+SKIP = {"tools", ".obsidian", "_templates", ".git", ".trash", ".claude", MY_NOTES}
 SECTIONS = ["The idea", "Why it matters", "In our designs", "Check yourself", "Sources"]
 LINK = re.compile(r"\[\[([^\]|#\\]+)\\?(?:#[^\]|]*)?(?:\\?\|[^\]]*)?\]\]")   # also [[Name\|alias]] inside tables
 
@@ -50,7 +55,7 @@ def main() -> None:
     links = {n: {m.strip() for m in LINK.findall(p.read_text(encoding="utf-8", errors="replace"))} for n, p in notes.items()}
 
     # Step 3
-    wanted = Counter(t for src in links.values() for t in src if t not in notes)
+    wanted = Counter(t for src in links.values() for t in src if t not in notes and not t.startswith(MY_NOTES + "/"))
     seen, todo = {map_name}, deque([map_name])
     while todo:
         for t in links.get(todo.popleft(), ()):
@@ -83,6 +88,14 @@ def main() -> None:
     print(f"\nincomplete concept notes ({len(incomplete)}):")
     for n, st, miss in incomplete:
         print(f"  {n} [{st}] missing: {', '.join(miss) or '-'}")
+
+    # Step 5
+    if (root / MY_NOTES).is_dir():
+        mine = sorted(p.stem for p in (root / MY_NOTES).glob(f"*{MY_NOTES_SUFFIX}.md"))
+        lost = [m for m in mine if m.removesuffix(MY_NOTES_SUFFIX) not in concepts]
+        print(f"\n{MY_NOTES}/: {len(mine)} personal notes, {len(lost)} with no concept note (renamed upstream?):")
+        for m in lost:
+            print(f"  {m}")
 
 
 if __name__ == "__main__":

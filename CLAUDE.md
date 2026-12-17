@@ -7,7 +7,8 @@
 
 ## Where things are
 - `anki/`: `sync_anki.py`, `build_deck.py` (see anki/README.md). `vault_check.py`, `new_course.py`, `course.py` (reads a course's `course.toml`).
-- `templates/`: concept-note template, `LICENSE-docs` and shared Obsidian settings (`templates/obsidian/`, copied as `.obsidian/`) for new courses.
+- `templates/`: concept-note template, `LICENSE-docs` and shared Obsidian settings (`templates/obsidian/`, copied as `.obsidian/`) for new courses. `templates/my-notes/` and `templates/teacher/` are used only by `new_course.py --my-notes` (prototype).
+- `docs/`: design proposals awaiting a decision (e.g. `student-model-options.md`).
 - `LEARNINGS.md`: lessons and decisions; add one, dated, whenever something surprises you.
 - Generated, never edit by hand: the NZ-University-Course-Template repo (from `python new_course.py ../NZ-University-Course-Template "NZ Course Template"`).
 
