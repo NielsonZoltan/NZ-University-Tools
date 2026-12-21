@@ -27,7 +27,7 @@ import sys
 from collections import Counter, deque
 from pathlib import Path
 
-SKIP = {"tools", ".obsidian", "_templates", ".git", ".trash"}
+SKIP = {"tools", ".obsidian", "_templates", ".git", ".trash", ".claude", "my-notes"}  # my-notes: the student's own
 SECTIONS = ["The idea", "Why it matters", "In our designs", "Check yourself", "Sources"]
 LINK = re.compile(r"\[\[([^\]|#\\]+)\\?(?:#[^\]|]*)?(?:\\?\|[^\]]*)?\]\]")   # also [[Name\|alias]] inside tables
 

@@ -2,6 +2,11 @@
 
 Lessons from building and using these tools. Add one whenever something surprises you, with the date.
 
+## 2026-12-21: Cards and tests drifted towards look-up facts
+About a sixth of the active flashcards tested values an engineer would look up (register bits, melting points, codes).
+Rule: a card or test earns its place only if knowing it helps someone reason or spot a mistake. The rest is `p3`, and
+`sync_anki.py --suspend-reference` keeps p3 out of reviews.
+
 ## 2026-11-20: Anki sync must stay inside its own root deck
 The Anki tools started in the Embedded C course with that course's deck name hard-coded. When the
 Motor Control course reused them, the sync's "no longer in the source" check looked at every note
