@@ -3,6 +3,7 @@
 Usage (close Anki first; run from anywhere inside a course repo):
     python tools/nzu/anki/sync_anki.py --dry-run     # show what would change, touch nothing
     python tools/nzu/anki/sync_anki.py               # do it (backs up your collection first)
+    python tools/nzu/anki/sync_anki.py --suspend-reference   # also keep p3 cards out of reviews
 
 The course (card folder and root deck) comes from its course.toml. Each course has its own
 root deck, and a sync only ever touches cards under that root.
@@ -16,6 +17,8 @@ What it does, matching cards by their permanent guid:
   - removes empty decks left behind by a reorganisation
   - lists this course's notes that are in Anki but no longer in the source
     (--delete-removed deletes them; other courses' notes are never touched)
+  - with --suspend-reference, suspends unstudied priority 3 (reference) cards, so they stay
+    searchable but never come up for review. A card raised from p3 is unsuspended again
 
 Cards you have already studied keep their schedule. Only unstudied cards get renumbered.
 """
@@ -104,12 +107,14 @@ def in_root(name: str, root: str) -> bool:
 
 
 def sync(col: Collection, cards: list[bd.Card], root: str, delete_removed: bool,
-         legacy_tags: set[str] = frozenset()) -> None:
+         legacy_tags: set[str] = frozenset(), suspend_reference: bool = False) -> None:
     models = {mid: ensure_notetype(col, mid) for mid in bd.MODEL_NAMES}
     our_mids = {m["id"] for m in models.values()}
     managed_tags = {t for c in cards for t in c.tags} | {"p1", "p2", "p3"} | set(legacy_tags)
     stats = dict(added=0, updated=0, moved=0, retyped=0)
     position_of_note: dict[int, int] = {}
+    reference: list[int] = []  # notes that are p3 in the source
+    promoted: list[int] = []   # notes that were p3 in Anki and no longer are
 
     for c in cards:
         did = col.decks.id(c.deck, create=True)
@@ -125,6 +130,8 @@ def sync(col: Collection, cards: list[bd.Card], root: str, delete_removed: bool,
             col.add_note(note, did)
             stats["added"] += 1
             position_of_note[note.id] = c.position
+            if "p3" in c.tags:
+                reference.append(note.id)
             continue
 
         note = col.get_note(nid)
@@ -135,6 +142,10 @@ def sync(col: Collection, cards: list[bd.Card], root: str, delete_removed: bool,
             col.models.change_notetype_of_notes(req)
             note = col.get_note(nid)
             stats["retyped"] += 1
+        if "p3" in c.tags:
+            reference.append(nid)
+        elif "p3" in note.tags:
+            promoted.append(nid)
         keep = [t for t in note.tags if t not in managed_tags]  # e.g. leech, marked
         new_tags = list(dict.fromkeys(c.tags + keep))
         if list(note.fields) != c.fields or sorted(note.tags) != sorted(new_tags):
@@ -147,6 +158,19 @@ def sync(col: Collection, cards: list[bd.Card], root: str, delete_removed: bool,
             col.set_deck(wrong_deck, did)
             stats["moved"] += len(wrong_deck)
         position_of_note[nid] = c.position
+
+    def unstudied(note_ids: list[int], suspended: bool) -> list[int]:
+        return col.db.list(
+            f"select id from cards where type = 0 and queue {'=' if suspended else '!='} -1 "
+            f"and nid in ({','.join(map(str, note_ids))})")
+
+    # Reference cards stay searchable but out of the review queue. Studied cards are never suspended.
+    to_wake = unstudied(promoted, suspended=True)
+    if to_wake:
+        col.sched.unsuspend_cards(to_wake)
+    to_suspend = unstudied(reference, suspended=False) if suspend_reference else []
+    if to_suspend:
+        col.sched.suspend_cards(to_suspend)
 
     # Renumber every unstudied card into learning order (studied cards are untouched).
     nids = list(position_of_note)
@@ -192,6 +216,8 @@ def sync(col: Collection, cards: list[bd.Card], root: str, delete_removed: bool,
     print(f"\nAdded {stats['added']} notes, updated {stats['updated']}, moved {stats['moved']} cards "
           f"to new decks, switched {stats['retyped']} between one-way/reversed.")
     print(f"Put {len(new_cards)} unstudied cards in learning order. {studied} studied cards keep their schedule.")
+    if to_suspend or to_wake:
+        print(f"Suspended {len(to_suspend)} unstudied reference (p3) cards, unsuspended {len(to_wake)} promoted ones.")
 
 
 def main() -> None:
@@ -203,6 +229,8 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true", help="run against a temporary copy and report")
     ap.add_argument("--delete-removed", action="store_true",
                     help="delete notes that are no longer in the source")
+    ap.add_argument("--suspend-reference", action="store_true",
+                    help="suspend unstudied priority 3 cards (kept for lookup, never reviewed)")
     a = ap.parse_args()
 
     path = a.collection or find_collection(a.profile)
@@ -212,7 +240,7 @@ def main() -> None:
     src, name, _ = bd.resolve_course(a.src, a.name)
     legacy = bd.nzu_course.load(src).legacy_tags if bd.nzu_course.find_root(src) else set()
     print(f"course deck {name!r}, cards from {src}")
-    cards = bd.load_cards(src, name)
+    cards = bd.load_cards(src, name, stamp=not a.dry_run)  # a dry run must not write IDs
 
     if a.dry_run:
         tmp = Path(tempfile.mkdtemp())
@@ -231,7 +259,7 @@ def main() -> None:
 
     col = Collection(str(target))
     try:
-        sync(col, cards, name, a.delete_removed, legacy)
+        sync(col, cards, name, a.delete_removed, legacy, a.suspend_reference)
     finally:
         col.close()
     if a.dry_run:
