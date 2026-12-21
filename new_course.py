@@ -46,6 +46,18 @@ SOFTWARE.
 """
 
 
+LEARN = """## Learn with the AI teacher
+Open the course in [Claude Code](https://claude.com/claude-code) and ask it to teach or test you. It starts with the
+tests, so you skip what you can already do. Your progress goes in [`my-notes/`](my-notes/), never in the
+course files, so pulling course updates doesn't conflict.
+"""
+
+CHECKLIST_RULE = """Use this to find out where you are, and to see what "done" looks like. **Take a level's test first. If you
+pass, skip that level's list.** Do the reasoning without AI, because you can't review work you
+couldn't have done yourself. Looking up exact values (register bits, limits, syntax) in a datasheet or manual is fine.
+"""
+
+
 def md_path(note: str) -> str:
     """A note name as a GitHub markdown link target (spaces encoded)."""
     return note.replace(" ", "%20")
@@ -84,6 +96,7 @@ An NZ University course. Two halves that link to each other, plus flashcards:
    so GitHub and any editor can read it too.
 3. Optional: load the flashcards into Anki (see [flashcards/README.md](flashcards/README.md)).
 
+{LEARN}
 ## Writing notes
 - New concept: copy `_templates/Concept.md` (Obsidian: *Insert template*) into `concepts/`.
 - Cite sources by document number and section.
@@ -126,9 +139,7 @@ Pages with sliders or simulations, hosted as Claude artifacts. They're private t
 ''',
         "SKILLS_CHECKLIST.md": f'''# Skills Checklist: {name}
 
-Use this to find out where you are, and to see what "done" looks like. Tick a box only when you can do it
-**without AI or looking it up**: you can't review work you couldn't have done yourself.
-
+{CHECKLIST_RULE}
 Each level has a **test**. Pass the test and you're at that level.
 
 ---
@@ -151,11 +162,12 @@ tags: [index, sources]
         "labs/README.md": "# Labs\n\nHands-on tasks, in learning order.\n",
         "flashcards/README.md": f'''# Flashcards
 
-Anki cards for the things worth memorising. Sync them into Anki (close Anki first):
+Anki cards for what helps you reason or spot a mistake. Anything you would look up is `p3`: searchable, not
+reviewed. Sync them into Anki (close Anki first):
 
 ```sh
-python tools/nzu/anki/sync_anki.py --dry-run
-python tools/nzu/anki/sync_anki.py
+python tools/nzu/anki/sync_anki.py --suspend-reference --dry-run
+python tools/nzu/anki/sync_anki.py --suspend-reference
 ```
 
 Cards go under the **{name}** deck. The file format and priority tags (`p1` know cold, `p2` understand,
@@ -195,6 +207,10 @@ def main() -> None:
         p.write_text(text, encoding="utf-8")
     (dest / "_templates").mkdir(exist_ok=True)
     shutil.copy2(TOOLS / "templates" / "Concept.md", dest / "_templates" / "Concept.md")
+    # the AI teacher and the student's own folder (docs/student-model.md)
+    for src, rel in (("teacher/SKILL.md", ".claude/skills/nzu-teacher/SKILL.md"), ("my-notes/README.md", "my-notes/README.md")):
+        (dest / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(TOOLS / "templates" / src, dest / rel)
     # notes and course text are CC BY 4.0 (the official legal text); code is MIT (LICENSE, written above)
     shutil.copy2(TOOLS / "templates" / "licenses" / "LICENSE-docs", dest / "LICENSE-docs")
     # shared Obsidian settings (new notes go to concepts/, templates from _templates/), same as the existing courses

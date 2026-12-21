@@ -8,6 +8,7 @@
 ## Where things are
 - `anki/`: `sync_anki.py`, `build_deck.py` (see anki/README.md). `vault_check.py`, `new_course.py`, `course.py` (reads a course's `course.toml`).
 - `templates/`: concept-note template, `LICENSE-docs` and shared Obsidian settings (`templates/obsidian/`, copied as `.obsidian/`) for new courses.
+- `templates/teacher/SKILL.md`: the AI teacher; each course has a copy at `.claude/skills/nzu-teacher/`. Change it here, then copy it to every course. Decision: `docs/student-model.md`.
 - `LEARNINGS.md`: lessons and decisions; add one, dated, whenever something surprises you.
 - Generated, never edit by hand: the NZ-University-Course-Template repo (from `python new_course.py ../NZ-University-Course-Template "NZ Course Template"`).
 
