@@ -46,6 +46,10 @@ The sync:
 - lists this course's notes that you deleted from the source but that are still in Anki.
   `--delete-removed` deletes them. Notes under other courses' root decks are never listed or touched
 
+Add `--suspend-reference` to keep priority 3 (reference) cards out of your reviews: they are suspended, so you
+can still search and browse them. Only cards you haven't studied are suspended. If you later raise a card's
+priority in the source, the next sync unsuspends it. Without the flag, p3 cards are taught like any other.
+
 If you have more than one Anki profile, add `--profile "Name"`. If you use AnkiWeb, Anki may ask
 once for a one-way sync after note types change. Choose **upload** (send this computer's collection).
 
