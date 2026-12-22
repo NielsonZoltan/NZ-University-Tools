@@ -107,7 +107,27 @@ def in_root(name: str, root: str) -> bool:
     return name == root or name.startswith(root + "::")
 
 
-def sync(col: Collection, cards: list[bd.Card], root: str, delete_removed: bool,
+def match_notes(col: Collection, cards: list[bd.Card], root: str) -> dict[str, int]:
+    """Match existing notes only if every card belongs to this course's deck tree."""
+    root_dids = {d.id for d in col.decks.all_names_and_ids() if in_root(d.name, root)}
+    matches = {}
+    for card in cards:
+        rows = col.db.all(
+            "select n.id, coalesce(nullif(c.odid, 0), c.did) "
+            "from notes n left join cards c on c.nid = n.id where n.guid = ?", card.guid)
+        if not rows:
+            continue
+        note_ids = {nid for nid, _ in rows}
+        if len(note_ids) != 1:
+            sys.exit(f"{card.source}: GUID {card.guid!r} matches multiple Anki notes. Sync aborted.")
+        if any(did not in root_dids for _, did in rows):
+            sys.exit(f"{card.source}: GUID {card.guid!r} belongs to a note outside {root!r} "
+                     "or without a home deck. Sync aborted. Check the source GUID and the note's decks.")
+        matches[card.guid] = rows[0][0]
+    return matches
+
+
+def sync(col: Collection, cards: list[bd.Card], matches: dict[str, int], root: str, delete_removed: bool,
          legacy_tags: set[str] = frozenset(), suspend_reference: bool = False) -> None:
     models = {mid: ensure_notetype(col, mid) for mid in bd.MODEL_NAMES}
     our_mids = {m["id"] for m in models.values()}
@@ -122,7 +142,7 @@ def sync(col: Collection, cards: list[bd.Card], root: str, delete_removed: bool,
         model = models[c.model_id]
         for p in c.media:
             col.media.add_file(p)
-        nid = col.db.scalar("select id from notes where guid = ?", c.guid)
+        nid = matches.get(c.guid)
         if nid is None:
             note = col.new_note(model)
             note.guid = c.guid
@@ -154,7 +174,7 @@ def sync(col: Collection, cards: list[bd.Card], root: str, delete_removed: bool,
             note.tags = new_tags
             col.update_note(note)
             stats["updated"] += 1
-        wrong_deck = [cid for cid in note.card_ids() if col.get_card(cid).did != did]
+        wrong_deck = [cid for cid in note.card_ids() if col.get_card(cid).current_deck_id() != did]
         if wrong_deck:
             col.set_deck(wrong_deck, did)
             stats["moved"] += len(wrong_deck)
@@ -188,9 +208,11 @@ def sync(col: Collection, cards: list[bd.Card], root: str, delete_removed: bool,
     root_dids = [d.id for d in col.decks.all_names_and_ids() if in_root(d.name, root)]
     orphans = []
     if root_dids:
+        # A note can have sibling cards in different decks. Deleting the note would delete all of them.
         orphans = [(nid, g, f) for nid, g, f in col.db.all(
             f"select id, guid, flds from notes where mid in ({','.join(map(str, our_mids))}) "
-            f"and id in (select nid from cards where did in ({','.join(map(str, root_dids))}))")
+            "and id in (select nid from cards group by nid "
+            f"having min(coalesce(nullif(odid, 0), did) in ({','.join(map(str, root_dids))})) = 1)")
             if g not in source]
     if orphans:
         print(f"\n{len(orphans)} note(s) in Anki are no longer in the source:")
@@ -241,7 +263,7 @@ def main() -> None:
     src, name, _ = bd.resolve_course(a.src, a.name)
     legacy = bd.nzu_course.load(src).legacy_tags if bd.nzu_course.find_root(src) else set()
     print(f"course deck {name!r}, cards from {src}")
-    cards = bd.load_cards(src, name, stamp=not a.dry_run)  # a dry run must not write IDs
+    cards, unstamped = bd.read_cards(src, name)
 
     with ExitStack() as resources:
         if a.dry_run:
@@ -263,7 +285,10 @@ def main() -> None:
 
         col = Collection(str(target))
         resources.callback(col.close)
-        sync(col, cards, name, a.delete_removed, legacy, a.suspend_reference)
+        matches = match_notes(col, cards, name)
+        if not a.dry_run:
+            bd.stamp_card_guids(src, unstamped)
+        sync(col, cards, matches, name, a.delete_removed, legacy, a.suspend_reference)
 
     if not a.dry_run:
         print("\nDone. Open Anki. If you use AnkiWeb, it may ask for a one-way sync once.")

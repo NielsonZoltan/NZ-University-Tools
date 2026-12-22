@@ -44,7 +44,7 @@ The sync:
 - renumbers only your **unstudied** cards into learning order. Studied cards keep their schedule
 - removes decks that a reorganisation left empty
 - lists this course's notes that you deleted from the source but that are still in Anki.
-  `--delete-removed` deletes them. Notes under other courses' root decks are never listed or touched
+  `--delete-removed` deletes a note only when all its cards are under this course's root deck
 
 Add `--suspend-reference` to keep priority 3 (reference) cards out of your reviews: they are suspended, so you
 can still search and browse them. Only cards you haven't studied are suspended. If you later raise a card's
@@ -72,6 +72,9 @@ file, or reorder it**, and its progress stays. Rules:
 
 - Write new cards **without** a `guid` line. One is added for you.
 - Never edit a `guid`, and don't copy one when you copy a card. The build stops if two cards share one.
+- Sync stops before changing notes or decks if a source GUID matches a note with cards outside
+  the course's root deck. Cards in filtered decks count toward their home decks. Check the reported
+  source card and the existing note's deck assignments.
 - Commit the stamped files, so everyone shares the same IDs.
 
 ## Card file format
@@ -119,3 +122,15 @@ python tools/nzu/anki/build_deck.py            # writes <course>/anki-out/<deck>
 python tools/nzu/anki/build_deck.py --import   # build, then open it in Anki to import
 python tools/nzu/anki/build_deck.py path/to/cards -n "My Deck"
 ```
+
+## Sync regression tests
+
+With the Python dependencies from Setup installed, run from the NZ-University-Tools root:
+
+```sh
+python -m unittest discover -s anki/tests -v
+```
+
+The suite runs the sync CLI entry point with temporary courses and disposable Anki collections.
+It checks review preservation, course deck isolation, same-second backups, and cleanup after a
+failed dry run. Anki desktop can stay open while the tests run.
