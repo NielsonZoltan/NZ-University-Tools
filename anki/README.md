@@ -134,3 +134,7 @@ python -m unittest discover -s anki/tests -v
 The suite runs the sync CLI entry point with temporary courses and disposable Anki collections.
 It checks review preservation, course deck isolation, same-second backups, and cleanup after a
 failed dry run. Anki desktop can stay open while the tests run.
+
+The [Anki regressions workflow](../.github/workflows/anki-regressions.yml) runs the same command on
+every Tools pull request targeting `main`. The GitHub-hosted runner creates its own temporary
+collections from synthetic cards, and the suite rejects attempts to look up a real Anki profile.
