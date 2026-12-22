@@ -32,6 +32,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import ExitStack
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -242,29 +243,29 @@ def main() -> None:
     print(f"course deck {name!r}, cards from {src}")
     cards = bd.load_cards(src, name, stamp=not a.dry_run)  # a dry run must not write IDs
 
-    if a.dry_run:
-        tmp = Path(tempfile.mkdtemp())
-        for f in path.parent.glob(path.name + "*"):  # collection plus any -wal file
-            shutil.copy2(f, tmp / f.name)
-        target = tmp / path.name
-        print("DRY RUN on a temporary copy. Your collection is not touched.")
-    else:
-        backups = path.parent / "nzu-backups"  # next to the collection, outside every repo
-        backups.mkdir(parents=True, exist_ok=True)
-        stamp = time.strftime("%Y%m%d-%H%M%S")
-        for f in path.parent.glob(path.name + "*"):
-            shutil.copy2(f, backups / f"{stamp}-{f.name}")
-        print(f"Backed up the collection to {backups}")
-        target = path
+    with ExitStack() as resources:
+        if a.dry_run:
+            copy_dir = Path(resources.enter_context(tempfile.TemporaryDirectory(prefix="nzu-anki-")))
+            target = copy_dir / path.name
+        else:
+            backups = path.parent / "nzu-backups"  # next to the collection, outside every repo
+            backups.mkdir(parents=True, exist_ok=True)
+            stamp = time.strftime("%Y%m%d-%H%M%S")
+            copy_dir = Path(tempfile.mkdtemp(prefix=f"{stamp}-", dir=backups))
+            target = path
 
-    col = Collection(str(target))
-    try:
+        for f in path.parent.glob(path.name + "*"):  # collection plus any SQLite sidecars
+            shutil.copy2(f, copy_dir / f.name)
+        if a.dry_run:
+            print("DRY RUN on a temporary copy. Your collection is not touched.")
+        else:
+            print(f"Backed up the collection to {copy_dir}")
+
+        col = Collection(str(target))
+        resources.callback(col.close)
         sync(col, cards, name, a.delete_removed, legacy, a.suspend_reference)
-    finally:
-        col.close()
-    if a.dry_run:
-        shutil.rmtree(tmp, ignore_errors=True)
-    else:
+
+    if not a.dry_run:
         print("\nDone. Open Anki. If you use AnkiWeb, it may ask for a one-way sync once.")
 
 

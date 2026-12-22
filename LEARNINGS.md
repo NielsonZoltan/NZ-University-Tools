@@ -2,6 +2,10 @@
 
 Lessons from building and using these tools. Add one whenever something surprises you, with the date.
 
+## 2026-12-22: Rapid Anki syncs need separate backups
+The backup filename used a timestamp with one-second precision. Back-to-back course syncs could share a
+timestamp and overwrite the first backup. Each run now creates its own dated directory under `nzu-backups/`.
+
 ## 2026-12-21: Cards and tests drifted towards look-up facts
 About a sixth of the active flashcards tested values an engineer would look up (register bits, melting points, codes).
 Rule: a card or test earns its place only if knowing it helps someone reason or spot a mistake. The rest is `p3`, and
