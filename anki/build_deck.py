@@ -133,12 +133,21 @@ def _stamp_guids(path: Path, guids: dict[int, str]) -> None:
 
 def load_cards(src: Path, root: str, stamp: bool = True) -> list[Card]:
     """Read every card. Cards without a guid get one stamped into their file (if stamp)."""
+    cards, unstamped = read_cards(src, root)
+    if stamp:
+        stamp_card_guids(src, unstamped)
+    return cards
+
+
+def read_cards(src: Path, root: str) -> tuple[list[Card], dict[Path, dict[int, str]]]:
+    """Load the cards and return any GUIDs that still need writing to disk."""
     # Sorted by path, so folder/file number prefixes set the learning order.
     files = sorted(src.rglob("*.toml"), key=lambda p: p.relative_to(src).as_posix())
     if not files:
         sys.exit(f"no .toml card files in {src}")
     cards: list[Card] = []
     seen: dict[str, str] = {}
+    unstamped: dict[Path, dict[int, str]] = {}
     for f in files:
         rel = f.relative_to(src).as_posix()
         data = tomllib.loads(f.read_text(encoding="utf-8"))
@@ -170,10 +179,15 @@ def load_cards(src: Path, root: str, stamp: bool = True) -> list[Card]:
                       render(c.get("extra", ""), f.parent, media)]
             cards.append(Card(deck, guid, REVERSED_ID if c.get("reverse", file_rev) else BASIC_ID,
                               fields, tags, len(cards) + 1, where, media))
-        if new_guids and stamp:
-            _stamp_guids(f, new_guids)
-            print(f"  stamped {len(new_guids)} new card ID(s) into {rel}")
-    return cards
+        if new_guids:
+            unstamped[f] = new_guids
+    return cards, unstamped
+
+
+def stamp_card_guids(src: Path, unstamped: dict[Path, dict[int, str]]) -> None:
+    for path, guids in unstamped.items():
+        _stamp_guids(path, guids)
+        print(f"  stamped {len(guids)} new card ID(s) into {path.relative_to(src).as_posix()}")
 
 
 def build(src: Path, root: str, out: Path) -> Path:

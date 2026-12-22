@@ -2,6 +2,12 @@
 
 Lessons from building and using these tools. Add one whenever something surprises you, with the date.
 
+## 2026-12-22: Anki GUIDs span course decks
+The sync found notes by GUID across the whole collection, so a copied GUID could overwrite another
+course's note and move its cards. Matching now checks the decks of every card on the existing note
+before sync edits begin. Deletion uses the same course boundary because it removes every card on a
+note, including reversed cards that were moved to another course.
+
 ## 2026-12-22: Rapid Anki syncs need separate backups
 The backup filename used a timestamp with one-second precision. Back-to-back course syncs could share a
 timestamp and overwrite the first backup. Each run now creates its own dated directory under `nzu-backups/`.
