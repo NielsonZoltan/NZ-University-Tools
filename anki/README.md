@@ -38,7 +38,7 @@ python tools/nzu/anki/sync_anki.py             # do it
 
 The sync:
 
-- backs up your collection first, to `nzu-backups/` in your Anki profile folder (outside every repo)
+- backs up your collection first, to a unique dated folder under `nzu-backups/` in your Anki profile folder
 - adds new cards, and updates text, tags and the reverse setting of existing ones (history kept)
 - moves cards into the deck their file says
 - renumbers only your **unstudied** cards into learning order. Studied cards keep their schedule
@@ -53,8 +53,11 @@ priority in the source, the next sync unsuspends it. Without the flag, p3 cards 
 If you have more than one Anki profile, add `--profile "Name"`. If you use AnkiWeb, Anki may ask
 once for a one-way sync after note types change. Choose **upload** (send this computer's collection).
 
-To restore from a backup: close Anki and copy the backup file from `nzu-backups\` over
-`collection.anki2` in your Anki profile folder (`%APPDATA%\Anki2\<profile>\` on Windows).
+To restore from a backup, close Anki and move the current `collection.anki2` and any matching SQLite
+sidecar files (`-wal`, `-shm`, `-journal`) out of your profile folder. Copy `collection.anki2` and any
+sidecars from the chosen `nzu-backups/` dated folder into the profile folder
+(`%APPDATA%\Anki2\<profile>\` on Windows). Older backups store the same files directly under
+`nzu-backups/` with a shared timestamp prefix. Remove that prefix from the restored filenames.
 
 ## Card IDs (`guid`)
 
